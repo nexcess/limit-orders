@@ -1,0 +1,28 @@
+name: Security scan
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      full-history:
+        description: Scan the whole git history for secrets
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: security-scan-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.run_id) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  security-scan:
+    permissions:
+      contents: read
+    uses: nexcess/devops-actions/.github/workflows/security-scan.yml@v1
+    with:
+      # Semgrep rulesets follow the languages found in the repo
+      semgrep-auto-detect: true
+      full-history: ${{ inputs.full-history == true }}
